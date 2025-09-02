@@ -117,6 +117,12 @@ builder.Services.AddSwaggerGen(o =>
 
 var app = builder.Build();
 
+using (var scope = app.Services.CreateScope())
+{
+    await IdentitySeeder.SeedAsync(scope.ServiceProvider);
+}
+
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
