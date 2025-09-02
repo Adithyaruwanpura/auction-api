@@ -178,3 +178,4 @@ C:\Users\User\source\repos\AuctionApi\AuctionApi\obj\Debug\net8.0\refint\Auction
 C:\Users\User\source\repos\AuctionApi\AuctionApi\obj\Debug\net8.0\AuctionApi.pdb
 C:\Users\User\source\repos\AuctionApi\AuctionApi\obj\Debug\net8.0\AuctionApi.genruntimeconfig.cache
 C:\Users\User\source\repos\AuctionApi\AuctionApi\obj\Debug\net8.0\ref\AuctionApi.dll
+C:\Users\User\source\repos\AuctionApi\AuctionApi\bin\Debug\net8.0\Microsoft.AspNetCore.Authentication.JwtBearer.dll
