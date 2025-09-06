@@ -42,9 +42,10 @@ public class AuctionsController : ControllerBase
         return Ok(new AuctionItemDto(a.Id, a.Title, a.Description, a.CurrentPrice, a.StartTime, a.EndTime, a.SellerId, a.Seller.FullName, a.IsClosed));
     }
 
+    // restrict create to Seller and Admin roles (safer by default)
     [HttpPost]
-    [Authorize] // sellers/admins; for now any authenticated user can create
-    public async Task<ActionResult<AuctionItemDto>> Create(CreateAuctionRequest req, CancellationToken ct)
+    [Authorize(Roles = "Seller,Admin")]
+    public async Task<ActionResult<AuctionItemDto>> Create([FromBody] CreateAuctionRequest req, CancellationToken ct)
     {
         var sellerId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
@@ -53,6 +54,4 @@ public class AuctionsController : ControllerBase
 
         return CreatedAtAction(nameof(GetById), new { id = a.Id }, dto);
     }
-
- 
 }
