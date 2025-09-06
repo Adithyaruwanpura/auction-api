@@ -367,17 +367,26 @@
         "additionalProperties": false
       },
       "CreateAuctionRequest": {
+        "required": [
+          "description",
+          "endTime",
+          "startTime",
+          "title"
+        ],
         "type": "object",
         "properties": {
           "title": {
-            "type": "string",
-            "nullable": true
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
           },
           "description": {
-            "type": "string",
-            "nullable": true
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
           },
           "startingPrice": {
+            "minimum": 0.01,
             "type": "number",
             "format": "double"
           },
@@ -410,6 +419,7 @@
         "type": "object",
         "properties": {
           "amount": {
+            "minimum": 0.01,
             "type": "number",
             "format": "double"
           }
@@ -461,13 +471,15 @@
     "securitySchemes": {
       "Bearer": {
         "type": "http",
-        "description": "Enter JWT Bearer token **_only_**",
+        "description": "JWT Authorization header using the Bearer scheme. Example: 'Bearer {token}'",
         "scheme": "bearer",
         "bearerFormat": "JWT"
       }
     }
   },
   "security": [
-    { }
+    {
+      "Bearer": [ ]
+    }
   ]
 }
