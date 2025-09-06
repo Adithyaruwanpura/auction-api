@@ -1,6 +1,7 @@
 ﻿using AuctionApi.Models;
 using AuctionApi.Repositories;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace AuctionApi.Services;
 
@@ -57,9 +58,20 @@ public class AuctionService : IAuctionService
         };
 
         await _repo.AddBidAsync(bid, ct);
+
+        // update current price; RowVersion (timestamp) on AuctionItem will make SaveChanges throw
         auction.CurrentPrice = amount;
         await _repo.UpdateAsync(auction, ct);
-        await _repo.SaveChangesAsync(ct);
+
+        try
+        {
+            await _repo.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // concurrency happened (someone else updated the auction between read & save)
+            return (false, "Another bid was processed just now — please refresh and try again.");
+        }
 
         return (true, null);
     }

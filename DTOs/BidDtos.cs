@@ -1,4 +1,11 @@
-﻿namespace AuctionApi.DTOs;
+﻿
+using System.ComponentModel.DataAnnotations;
 
-public record PlaceBidRequest(decimal Amount);
-public record BidDto(int Id, decimal Amount, DateTime Time, string BidderId, string BidderName);
+namespace AuctionApi.DTOs;
+
+public class PlaceBidRequest
+{
+    [Range(0.01, double.MaxValue)]
+    public decimal Amount { get; set; }
+}
+

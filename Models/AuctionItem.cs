@@ -28,4 +28,8 @@ public class AuctionItem
     public bool IsClosed { get; set; } = false;
 
     public ICollection<Bid> Bids { get; set; } = new List<Bid>();
+
+    // concurrency token to avoid lost updates when multiple bidders race
+    [Timestamp]
+    public byte[]? RowVersion { get; set; }
 }

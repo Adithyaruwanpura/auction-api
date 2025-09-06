@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using AuctionApi.Data;
 using AuctionApi.Helpers;
 using AuctionApi.Hubs;
