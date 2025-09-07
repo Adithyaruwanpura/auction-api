@@ -11,6 +11,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<AuctionItem> AuctionItems { get; set; } = default!;
     public DbSet<Bid> Bids { get; set; } = default!;
+    public DbSet<Transaction> Transactions { get; set; } = default!;
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -20,9 +21,17 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         {
             e.Property(p => p.StartingPrice).HasColumnType("decimal(18,2)");
             e.Property(p => p.CurrentPrice).HasColumnType("decimal(18,2)");
+            e.Property(p => p.WinningBidAmount).HasColumnType("decimal(18,2)");
+
             e.HasOne(p => p.Seller)
                 .WithMany()
                 .HasForeignKey(p => p.SellerId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Winner is optional; reference to ApplicationUser
+            e.HasOne(p => p.Winner)
+                .WithMany()
+                .HasForeignKey(p => p.WinnerId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
@@ -36,6 +45,19 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.HasOne(b => b.Bidder)
                 .WithMany()
                 .HasForeignKey(b => b.BidderId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<Transaction>(e =>
+        {
+            e.Property(t => t.Amount).HasColumnType("decimal(18,2)");
+            e.HasOne(t => t.AuctionItem)
+                .WithMany()
+                .HasForeignKey(t => t.AuctionItemId)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(t => t.Buyer)
+                .WithMany()
+                .HasForeignKey(t => t.BuyerId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
     }

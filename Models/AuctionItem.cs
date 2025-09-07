@@ -32,4 +32,11 @@ public class AuctionItem
     // concurrency token to avoid lost updates when multiple bidders race
     [Timestamp]
     public byte[]? RowVersion { get; set; }
+
+    // winner info after auction closed
+    public string? WinnerId { get; set; }
+    public ApplicationUser? Winner { get; set; }
+
+    // final winning amount (if any)
+    public decimal? WinningBidAmount { get; set; }
 }

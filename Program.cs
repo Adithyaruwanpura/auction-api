@@ -18,6 +18,8 @@ var config = builder.Configuration;
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(config.GetConnectionString("DefaultConnection")));
 
+
+
 // Identity
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(opts =>
 {
@@ -32,6 +34,11 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(opts =>
 builder.Services.Configure<JwtSettings>(config.GetSection("Jwt"));
 var jwt = config.GetSection("Jwt").Get<JwtSettings>()!;
 var keyBytes = Encoding.UTF8.GetBytes(jwt.Key);
+
+
+// after other service registrations...
+builder.Services.AddHostedService<AuctionClosingService>();
+
 
 builder.Services.AddAuthentication(options =>
 {
