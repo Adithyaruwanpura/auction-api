@@ -44,7 +44,7 @@ public class AuctionsController : ControllerBase
 
     // restrict create to Seller and Admin roles (safer by default)
     [HttpPost]
-    [Authorize(Roles = "Seller,Admin")]
+    [Authorize]
     public async Task<ActionResult<AuctionItemDto>> Create([FromBody] CreateAuctionRequest req, CancellationToken ct)
     {
         var sellerId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;

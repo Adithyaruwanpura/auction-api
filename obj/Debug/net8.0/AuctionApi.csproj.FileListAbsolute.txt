@@ -1,12 +1,3 @@
-C:\Users\User\source\repos\AuctionApi\AuctionApi\obj\Debug\net8.0\AuctionApi.csproj.AssemblyReference.cache
-C:\Users\User\source\repos\AuctionApi\AuctionApi\obj\Debug\net8.0\rpswa.dswa.cache.json
-C:\Users\User\source\repos\AuctionApi\AuctionApi\obj\Debug\net8.0\AuctionApi.GeneratedMSBuildEditorConfig.editorconfig
-C:\Users\User\source\repos\AuctionApi\AuctionApi\obj\Debug\net8.0\AuctionApi.AssemblyInfoInputs.cache
-C:\Users\User\source\repos\AuctionApi\AuctionApi\obj\Debug\net8.0\AuctionApi.AssemblyInfo.cs
-C:\Users\User\source\repos\AuctionApi\AuctionApi\obj\Debug\net8.0\AuctionApi.csproj.CoreCompileInputs.cache
-C:\Users\User\source\repos\AuctionApi\AuctionApi\obj\Debug\net8.0\AuctionApi.MvcApplicationPartsAssemblyInfo.cs
-C:\Users\User\source\repos\AuctionApi\AuctionApi\obj\Debug\net8.0\AuctionApi.MvcApplicationPartsAssemblyInfo.cache
-C:\Users\User\source\repos\AuctionApi\AuctionApi\obj\Debug\net8.0\AuctionApi.sourcelink.json
 C:\Users\User\source\repos\AuctionApi\AuctionApi\bin\Debug\net8.0\appsettings.Development.json
 C:\Users\User\source\repos\AuctionApi\AuctionApi\bin\Debug\net8.0\appsettings.json
 C:\Users\User\source\repos\AuctionApi\AuctionApi\bin\Debug\net8.0\AuctionApi.staticwebassets.endpoints.json
@@ -20,6 +11,7 @@ C:\Users\User\source\repos\AuctionApi\AuctionApi\bin\Debug\net8.0\AutoMapper.Ext
 C:\Users\User\source\repos\AuctionApi\AuctionApi\bin\Debug\net8.0\Azure.Core.dll
 C:\Users\User\source\repos\AuctionApi\AuctionApi\bin\Debug\net8.0\Azure.Identity.dll
 C:\Users\User\source\repos\AuctionApi\AuctionApi\bin\Debug\net8.0\Humanizer.dll
+C:\Users\User\source\repos\AuctionApi\AuctionApi\bin\Debug\net8.0\Microsoft.AspNetCore.Authentication.JwtBearer.dll
 C:\Users\User\source\repos\AuctionApi\AuctionApi\bin\Debug\net8.0\Microsoft.AspNetCore.Identity.EntityFrameworkCore.dll
 C:\Users\User\source\repos\AuctionApi\AuctionApi\bin\Debug\net8.0\Microsoft.Bcl.AsyncInterfaces.dll
 C:\Users\User\source\repos\AuctionApi\AuctionApi\bin\Debug\net8.0\Microsoft.Build.Locator.dll
@@ -163,6 +155,15 @@ C:\Users\User\source\repos\AuctionApi\AuctionApi\bin\Debug\net8.0\runtimes\win\l
 C:\Users\User\source\repos\AuctionApi\AuctionApi\bin\Debug\net8.0\runtimes\win\lib\net6.0\System.Security.Cryptography.ProtectedData.dll
 C:\Users\User\source\repos\AuctionApi\AuctionApi\bin\Debug\net8.0\runtimes\browser\lib\net8.0\System.Text.Encodings.Web.dll
 C:\Users\User\source\repos\AuctionApi\AuctionApi\bin\Debug\net8.0\runtimes\win\lib\net6.0\System.Windows.Extensions.dll
+C:\Users\User\source\repos\AuctionApi\AuctionApi\obj\Debug\net8.0\AuctionApi.csproj.AssemblyReference.cache
+C:\Users\User\source\repos\AuctionApi\AuctionApi\obj\Debug\net8.0\rpswa.dswa.cache.json
+C:\Users\User\source\repos\AuctionApi\AuctionApi\obj\Debug\net8.0\AuctionApi.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\User\source\repos\AuctionApi\AuctionApi\obj\Debug\net8.0\AuctionApi.AssemblyInfoInputs.cache
+C:\Users\User\source\repos\AuctionApi\AuctionApi\obj\Debug\net8.0\AuctionApi.AssemblyInfo.cs
+C:\Users\User\source\repos\AuctionApi\AuctionApi\obj\Debug\net8.0\AuctionApi.csproj.CoreCompileInputs.cache
+C:\Users\User\source\repos\AuctionApi\AuctionApi\obj\Debug\net8.0\AuctionApi.MvcApplicationPartsAssemblyInfo.cs
+C:\Users\User\source\repos\AuctionApi\AuctionApi\obj\Debug\net8.0\AuctionApi.MvcApplicationPartsAssemblyInfo.cache
+C:\Users\User\source\repos\AuctionApi\AuctionApi\obj\Debug\net8.0\AuctionApi.sourcelink.json
 C:\Users\User\source\repos\AuctionApi\AuctionApi\obj\Debug\net8.0\rjimswa.dswa.cache.json
 C:\Users\User\source\repos\AuctionApi\AuctionApi\obj\Debug\net8.0\rjsmrazor.dswa.cache.json
 C:\Users\User\source\repos\AuctionApi\AuctionApi\obj\Debug\net8.0\rjsmcshtml.dswa.cache.json
@@ -177,5 +178,4 @@ C:\Users\User\source\repos\AuctionApi\AuctionApi\obj\Debug\net8.0\refint\Auction
 C:\Users\User\source\repos\AuctionApi\AuctionApi\obj\Debug\net8.0\AuctionApi.pdb
 C:\Users\User\source\repos\AuctionApi\AuctionApi\obj\Debug\net8.0\AuctionApi.genruntimeconfig.cache
 C:\Users\User\source\repos\AuctionApi\AuctionApi\obj\Debug\net8.0\ref\AuctionApi.dll
-C:\Users\User\source\repos\AuctionApi\AuctionApi\bin\Debug\net8.0\Microsoft.AspNetCore.Authentication.JwtBearer.dll
 C:\Users\User\source\repos\AuctionApi\AuctionApi\obj\Debug\net8.0\staticwebassets.upToDateCheck.txt
