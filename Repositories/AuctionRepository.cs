@@ -40,6 +40,13 @@ public class AuctionRepository : IAuctionRepository
         return Task.CompletedTask;
     }
 
+    // new delete implementation
+    public Task DeleteAsync(AuctionItem item, CancellationToken ct = default)
+    {
+        _db.AuctionItems.Remove(item);
+        return Task.CompletedTask;
+    }
+
     public async Task AddBidAsync(Bid bid, CancellationToken ct = default)
     {
         await _db.Bids.AddAsync(bid, ct);

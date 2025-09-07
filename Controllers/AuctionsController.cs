@@ -82,8 +82,7 @@ public class AuctionsController : ControllerBase
             auction.StartTime, auction.EndTime, auction.SellerId, auction.Seller.FullName, auction.IsClosed
         ));
     }
-
-    // ✅ Delete auction (admin, or seller if no bids)
+    // Delete auction (admin, or seller if no bids)
     [HttpDelete("{id:int}")]
     [Authorize(Roles = "Seller,Admin")]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
@@ -98,15 +97,10 @@ public class AuctionsController : ControllerBase
         if (auction.Bids.Any()) return BadRequest("Cannot delete auction with existing bids.");
         if (auction.IsClosed) return BadRequest("Cannot delete a closed auction.");
 
-        // remove auction
-        await Task.Run(() => _repo.UpdateAsync(auction, ct), ct);
-        _repo.UpdateAsync(auction, ct);
-        _repo.UpdateAsync(auction, ct);
-
-        // remove entity properly
-        _repo.UpdateAsync(auction, ct); 
-        _repo.SaveChangesAsync(ct);
+        await _repo.DeleteAsync(auction, ct);
+        await _repo.SaveChangesAsync(ct);
 
         return NoContent();
     }
+
 }
