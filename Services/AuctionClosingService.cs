@@ -41,13 +41,14 @@ public class AuctionClosingService : BackgroundService
     {
         using var scope = _sp.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var emailService = scope.ServiceProvider.GetRequiredService<IEmailService>();
 
         var now = DateTime.UtcNow;
 
         // fetch auctions that ended but not yet closed
         var toClose = await db.AuctionItems
-            .Include(a => a.Bids)
-                .ThenInclude(b => b.Bidder)
+            .Include(a => a.Bids).ThenInclude(b => b.Bidder)
+            .Include(a => a.Seller)
             .Where(a => !a.IsClosed && a.EndTime <= now)
             .ToListAsync(ct);
 
@@ -57,17 +58,29 @@ public class AuctionClosingService : BackgroundService
 
         foreach (var auction in toClose)
         {
-            // determine highest bid
-            var highestBid = auction.Bids.OrderByDescending(b => b.Amount).ThenBy(b => b.Time).FirstOrDefault();
+            var highestBid = auction.Bids
+                .OrderByDescending(b => b.Amount)
+                .ThenBy(b => b.Time)
+                .FirstOrDefault();
 
             if (highestBid is null)
             {
-                // No bids — simply close
+                // No bids — close auction
                 auction.IsClosed = true;
                 auction.WinnerId = null;
                 auction.WinningBidAmount = null;
 
                 _logger.LogInformation("Auction {id} closed with no bids", auction.Id);
+
+                // Notify seller
+                if (!string.IsNullOrEmpty(auction.Seller.Email))
+                {
+                    await emailService.SendEmailAsync(
+                        auction.Seller.Email,
+                        $"Auction Closed: {auction.Title}",
+                        $"Your auction '{auction.Title}' has ended with no bids."
+                    );
+                }
             }
             else
             {
@@ -86,10 +99,32 @@ public class AuctionClosingService : BackgroundService
                 };
                 await db.Transactions.AddAsync(tx, ct);
 
-                _logger.LogInformation("Auction {id} closed. Winner: {winner} Amount: {amt}", auction.Id, highestBid.BidderId, highestBid.Amount);
+                _logger.LogInformation(
+                    "Auction {id} closed. Winner: {winner} Amount: {amt}",
+                    auction.Id, highestBid.BidderId, highestBid.Amount
+                );
+
+                // Notify winner
+                if (!string.IsNullOrEmpty(highestBid.Bidder.Email))
+                {
+                    await emailService.SendEmailAsync(
+                        highestBid.Bidder.Email,
+                        $"🎉 You won the auction: {auction.Title}",
+                        $"Congratulations! You won '{auction.Title}' with a bid of {highestBid.Amount:C}. Please complete your payment."
+                    );
+                }
+
+                // Notify seller
+                if (!string.IsNullOrEmpty(auction.Seller.Email))
+                {
+                    await emailService.SendEmailAsync(
+                        auction.Seller.Email,
+                        $"Auction Sold: {auction.Title}",
+                        $"Your auction '{auction.Title}' has ended. Winner: {highestBid.Bidder.Email}, Final Price: {highestBid.Amount:C}."
+                    );
+                }
             }
 
-            // Update auction
             db.AuctionItems.Update(auction);
         }
 

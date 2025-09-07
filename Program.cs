@@ -35,6 +35,8 @@ builder.Services.Configure<JwtSettings>(config.GetSection("Jwt"));
 var jwt = config.GetSection("Jwt").Get<JwtSettings>()!;
 var keyBytes = Encoding.UTF8.GetBytes(jwt.Key);
 
+builder.Services.AddScoped<IEmailService, EmailService>();
+
 
 // after other service registrations...
 builder.Services.AddHostedService<AuctionClosingService>();
