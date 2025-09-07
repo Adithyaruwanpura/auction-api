@@ -2,12 +2,13 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace AuctionApi.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "Admin")] //  only Admins can access
+[Authorize(Roles = "Admin")] // Only Admins can access
 public class AdminController : ControllerBase
 {
     private readonly UserManager<ApplicationUser> _userManager;
@@ -19,11 +20,11 @@ public class AdminController : ControllerBase
         _roleManager = roleManager;
     }
 
-    // Get all users with their roles
+    //  Get all users with their roles
     [HttpGet("users")]
-    public async Task<ActionResult> GetUsers()
+    public async Task<ActionResult<IEnumerable<object>>> GetUsers(CancellationToken ct)
     {
-        var users = _userManager.Users.ToList();
+        var users = await _userManager.Users.ToListAsync(ct);
         var result = new List<object>();
 
         foreach (var user in users)
@@ -43,13 +44,14 @@ public class AdminController : ControllerBase
 
     //  Assign role to a user
     [HttpPost("users/{userId}/roles/{role}")]
-    public async Task<ActionResult> AssignRole(string userId, string role)
+    public async Task<ActionResult<object>> AssignRole(string userId, string role)
     {
+        role = role.Trim();
         var user = await _userManager.FindByIdAsync(userId);
         if (user is null) return NotFound("User not found");
 
         if (!await _roleManager.RoleExistsAsync(role))
-            return BadRequest("Invalid role");
+            return BadRequest($"Invalid role: {role}");
 
         var result = await _userManager.AddToRoleAsync(user, role);
         if (!result.Succeeded) return BadRequest(result.Errors);
@@ -59,13 +61,14 @@ public class AdminController : ControllerBase
 
     //  Remove role from a user
     [HttpDelete("users/{userId}/roles/{role}")]
-    public async Task<ActionResult> RemoveRole(string userId, string role)
+    public async Task<ActionResult<object>> RemoveRole(string userId, string role)
     {
+        role = role.Trim();
         var user = await _userManager.FindByIdAsync(userId);
         if (user is null) return NotFound("User not found");
 
         if (!await _roleManager.RoleExistsAsync(role))
-            return BadRequest("Invalid role");
+            return BadRequest($"Invalid role: {role}");
 
         var result = await _userManager.RemoveFromRoleAsync(user, role);
         if (!result.Succeeded) return BadRequest(result.Errors);
@@ -73,9 +76,9 @@ public class AdminController : ControllerBase
         return Ok(new { message = $"Role '{role}' removed from {user.Email}" });
     }
 
-    // Deactivate (lock) a user account
+    //  Deactivate (lock) a user account
     [HttpPost("users/{userId}/deactivate")]
-    public async Task<ActionResult> DeactivateUser(string userId)
+    public async Task<ActionResult<object>> DeactivateUser(string userId)
     {
         var user = await _userManager.FindByIdAsync(userId);
         if (user is null) return NotFound("User not found");
@@ -89,7 +92,7 @@ public class AdminController : ControllerBase
 
     //  Reactivate (unlock) a user account
     [HttpPost("users/{userId}/activate")]
-    public async Task<ActionResult> ActivateUser(string userId)
+    public async Task<ActionResult<object>> ActivateUser(string userId)
     {
         var user = await _userManager.FindByIdAsync(userId);
         if (user is null) return NotFound("User not found");
