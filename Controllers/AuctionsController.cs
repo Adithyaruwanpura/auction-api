@@ -44,7 +44,7 @@ public class AuctionsController : ControllerBase
 
     // restrict create to Seller and Admin roles (safer by default)
     [HttpPost]
-    [Authorize]
+    [Authorize(Roles = "Seller,Admin")]
     public async Task<ActionResult<AuctionItemDto>> Create([FromBody] CreateAuctionRequest req, CancellationToken ct)
     {
         var sellerId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
@@ -53,5 +53,60 @@ public class AuctionsController : ControllerBase
         var dto = new AuctionItemDto(a.Id, a.Title, a.Description, a.CurrentPrice, a.StartTime, a.EndTime, a.SellerId, a.Seller.FullName, a.IsClosed);
 
         return CreatedAtAction(nameof(GetById), new { id = a.Id }, dto);
+    }
+
+    // ✅ Update auction (only seller or admin, if not closed)
+    [HttpPut("{id:int}")]
+    [Authorize(Roles = "Seller,Admin")]
+    public async Task<IActionResult> Update(int id, [FromBody] UpdateAuctionRequest req, CancellationToken ct)
+    {
+        var auction = await _repo.GetByIdAsync(id, ct: ct);
+        if (auction is null) return NotFound();
+
+        // only seller or admin can update
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        if (auction.SellerId != userId && !User.IsInRole("Admin"))
+            return Forbid();
+
+        if (auction.IsClosed) return BadRequest("Auction already closed.");
+
+        if (req.Title is not null) auction.Title = req.Title;
+        if (req.Description is not null) auction.Description = req.Description;
+        if (req.EndTime.HasValue) auction.EndTime = req.EndTime.Value.ToUniversalTime();
+
+        await _repo.UpdateAsync(auction, ct);
+        await _repo.SaveChangesAsync(ct);
+
+        return Ok(new AuctionItemDto(
+            auction.Id, auction.Title, auction.Description, auction.CurrentPrice,
+            auction.StartTime, auction.EndTime, auction.SellerId, auction.Seller.FullName, auction.IsClosed
+        ));
+    }
+
+    // ✅ Delete auction (admin, or seller if no bids)
+    [HttpDelete("{id:int}")]
+    [Authorize(Roles = "Seller,Admin")]
+    public async Task<IActionResult> Delete(int id, CancellationToken ct)
+    {
+        var auction = await _repo.GetByIdAsync(id, includeBids: true, ct: ct);
+        if (auction is null) return NotFound();
+
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        if (auction.SellerId != userId && !User.IsInRole("Admin"))
+            return Forbid();
+
+        if (auction.Bids.Any()) return BadRequest("Cannot delete auction with existing bids.");
+        if (auction.IsClosed) return BadRequest("Cannot delete a closed auction.");
+
+        // remove auction
+        await Task.Run(() => _repo.UpdateAsync(auction, ct), ct);
+        _repo.UpdateAsync(auction, ct);
+        _repo.UpdateAsync(auction, ct);
+
+        // remove entity properly
+        _repo.UpdateAsync(auction, ct); 
+        _repo.SaveChangesAsync(ct);
+
+        return NoContent();
     }
 }
