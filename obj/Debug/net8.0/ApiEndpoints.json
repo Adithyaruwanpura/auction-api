@@ -276,6 +276,36 @@
     ]
   },
   {
+    "ContainingType": "AuctionApi.Controllers.ReportsController",
+    "Method": "GetAuctionReport",
+    "RelativePath": "api/Reports/auctions",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "AuctionApi.Controllers.ReportsController",
+    "Method": "GetRevenueReport",
+    "RelativePath": "api/Reports/revenue",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "AuctionApi.Controllers.ReportsController",
+    "Method": "GetUserActivityReport",
+    "RelativePath": "api/Reports/users",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
     "ContainingType": "AuctionApi.Controllers.TransactionsController",
     "Method": "GetAll",
     "RelativePath": "api/Transactions",
