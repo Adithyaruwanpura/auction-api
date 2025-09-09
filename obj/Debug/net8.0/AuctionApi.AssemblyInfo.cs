@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("AuctionApi")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+5c0573edb0ad9b8d8c841815c9b2448c3c5a48fb")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+a0c206efa6d6c8978ded239606aecd093f78b6b1")]
 [assembly: System.Reflection.AssemblyProductAttribute("AuctionApi")]
 [assembly: System.Reflection.AssemblyTitleAttribute("AuctionApi")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
