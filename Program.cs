@@ -25,6 +25,9 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(opts =>
 {
     opts.Password.RequiredLength = 6;
     opts.Password.RequireNonAlphanumeric = false;
+    opts.Password.RequireDigit = false;       // 👈 disable digit requirement
+    opts.Password.RequireUppercase = false;   // 👈 disable uppercase requirement
+    opts.Password.RequireLowercase = false;
     opts.User.RequireUniqueEmail = true;
 })
 .AddEntityFrameworkStores<ApplicationDbContext>()

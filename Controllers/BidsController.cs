@@ -1,8 +1,10 @@
 ﻿using AuctionApi.DTOs;
 using AuctionApi.Hubs;
+using AuctionApi.Models;
 using AuctionApi.Repositories;
 using AuctionApi.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using System.Security.Claims;
@@ -16,12 +18,18 @@ public class BidsController : ControllerBase
     private readonly IAuctionService _service;
     private readonly IAuctionRepository _repo;
     private readonly IHubContext<BidHub> _hub;
+    private readonly UserManager<ApplicationUser> _userManager;
 
-    public BidsController(IAuctionService service, IAuctionRepository repo, IHubContext<BidHub> hub)
+    public BidsController(
+        IAuctionService service,
+        IAuctionRepository repo,
+        IHubContext<BidHub> hub,
+        UserManager<ApplicationUser> userManager)
     {
         _service = service;
         _repo = repo;
         _hub = hub;
+        _userManager = userManager;
     }
 
     [HttpPost]
@@ -35,12 +43,17 @@ public class BidsController : ControllerBase
         var a = await _repo.GetByIdAsync(auctionId, includeBids: true, ct);
         if (a is not null)
         {
+            var bidder = await _userManager.FindByIdAsync(bidderId);
+
             // notify listeners in this auction group
             await _hub.Clients.Group($"auction-{auctionId}")
                 .SendAsync("BidPlaced", new
                 {
                     AuctionId = auctionId,
-                    CurrentPrice = a.CurrentPrice
+                    CurrentPrice = a.CurrentPrice,
+                    BidderName = bidder?.FullName ?? bidder?.UserName ?? "Anonymous",
+                    Amount = req.Amount,
+                    Time = DateTime.UtcNow
                 }, ct);
         }
 
