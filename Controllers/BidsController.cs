@@ -41,17 +41,16 @@ public class BidsController : ControllerBase
         if (!ok) return BadRequest(new { error });
 
         var a = await _repo.GetByIdAsync(auctionId, includeBids: true, ct);
-        if (a is not null)
-        {
-            var bidder = await _userManager.FindByIdAsync(bidderId);
+        var bidder = a?.Bids.LastOrDefault(b => b.BidderId == bidderId)?.Bidder;
 
-            // notify listeners in this auction group
+        if (a is not null && bidder is not null)
+        {
             await _hub.Clients.Group($"auction-{auctionId}")
                 .SendAsync("BidPlaced", new
                 {
                     AuctionId = auctionId,
                     CurrentPrice = a.CurrentPrice,
-                    BidderName = bidder?.FullName ?? bidder?.UserName ?? "Anonymous",
+                    BidderName = bidder.FullName,
                     Amount = req.Amount,
                     Time = DateTime.UtcNow
                 }, ct);
@@ -59,4 +58,5 @@ public class BidsController : ControllerBase
 
         return Accepted();
     }
+
 }
