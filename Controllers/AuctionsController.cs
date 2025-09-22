@@ -27,7 +27,7 @@ public class AuctionsController : ControllerBase
     {
         var list = await _repo.GetActiveAsync(ct);
         var dto = list.Select(a => new AuctionItemDto(
-            a.Id, a.Title, a.Description, a.CurrentPrice, a.StartTime, a.EndTime, a.SellerId, a.Seller.FullName, a.IsClosed
+            a.Id, a.Title, a.Description, a.CurrentPrice, a.StartTime, a.EndTime, a.SellerId, a.Seller.FullName, a.IsClosed, a.Bids.Count
         )).ToList();
         return Ok(dto);
     }
@@ -39,7 +39,7 @@ public class AuctionsController : ControllerBase
         var a = await _repo.GetByIdAsync(id, includeBids: true, ct);
         if (a is null) return NotFound();
 
-        return Ok(new AuctionItemDto(a.Id, a.Title, a.Description, a.CurrentPrice, a.StartTime, a.EndTime, a.SellerId, a.Seller.FullName, a.IsClosed));
+        return Ok(new AuctionItemDto(a.Id, a.Title, a.Description, a.CurrentPrice, a.StartTime, a.EndTime, a.SellerId, a.Seller.FullName, a.IsClosed, a.Bids.Count));
     }
 
     // restrict create to Seller and Admin roles (safer by default)
@@ -50,7 +50,7 @@ public class AuctionsController : ControllerBase
         var sellerId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
         var a = await _service.CreateAuctionAsync(sellerId, req.Title, req.Description, req.StartingPrice, req.StartTime, req.EndTime, ct);
-        var dto = new AuctionItemDto(a.Id, a.Title, a.Description, a.CurrentPrice, a.StartTime, a.EndTime, a.SellerId, a.Seller.FullName, a.IsClosed);
+        var dto = new AuctionItemDto(a.Id, a.Title, a.Description, a.CurrentPrice, a.StartTime, a.EndTime, a.SellerId, a.Seller.FullName, a.IsClosed , 0);
 
         return CreatedAtAction(nameof(GetById), new { id = a.Id }, dto);
     }
@@ -79,7 +79,7 @@ public class AuctionsController : ControllerBase
 
         return Ok(new AuctionItemDto(
             auction.Id, auction.Title, auction.Description, auction.CurrentPrice,
-            auction.StartTime, auction.EndTime, auction.SellerId, auction.Seller.FullName, auction.IsClosed
+            auction.StartTime, auction.EndTime, auction.SellerId, auction.Seller.FullName, auction.IsClosed, auction.Bids.Count
         ));
     }
     // Delete auction (admin, or seller if no bids)

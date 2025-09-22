@@ -32,4 +32,4 @@ public record UpdateAuctionRequest(
 public record AuctionItemDto(
     int Id, string Title, string Description, decimal CurrentPrice,
     DateTime StartTime, DateTime EndTime,
-    string SellerId, string SellerName, bool IsClosed);
+    string SellerId, string SellerName, bool IsClosed , int BidCount);
