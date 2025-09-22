@@ -24,6 +24,7 @@ public class AuctionRepository : IAuctionRepository
         var now = DateTime.UtcNow;
         return _db.AuctionItems
             .Include(a => a.Seller)
+            .Include(a => a.Bids)
             .Where(a => !a.IsClosed && a.StartTime <= now && a.EndTime > now)
             .OrderBy(a => a.EndTime)
             .ToListAsync(ct);
