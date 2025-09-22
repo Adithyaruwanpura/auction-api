@@ -52,7 +52,9 @@ public class BidsController : ControllerBase
                     CurrentPrice = a.CurrentPrice,
                     BidderName = bidder.FullName,
                     Amount = req.Amount,
-                    Time = DateTime.UtcNow
+                    Time = DateTime.UtcNow,
+                    BidCount = a.Bids.Count
+
                 }, ct);
         }
 
