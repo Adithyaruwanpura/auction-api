@@ -16,7 +16,7 @@ public class AuctionService : IAuctionService
         _userManager = userManager;
     }
 
-    public async Task<AuctionItem> CreateAuctionAsync(string sellerId, string title, string description, decimal startingPrice, DateTime start, DateTime end, CancellationToken ct = default)
+    public async Task<AuctionItem> CreateAuctionAsync(string sellerId, string title, string description, decimal startingPrice, DateTime start, DateTime end, string category, CancellationToken ct = default)
     {
         if (end <= start) throw new ArgumentException("EndTime must be after StartTime");
         var seller = await _userManager.FindByIdAsync(sellerId) ?? throw new InvalidOperationException("Seller not found");
@@ -29,7 +29,8 @@ public class AuctionService : IAuctionService
             CurrentPrice = startingPrice,
             StartTime = start.ToUniversalTime(),
             EndTime = end.ToUniversalTime(),
-            SellerId = seller.Id
+            SellerId = seller.Id,
+             Category = category
         };
 
         await _repo.AddAsync(item, ct);

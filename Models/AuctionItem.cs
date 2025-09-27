@@ -29,7 +29,12 @@ public class AuctionItem
 
     public ICollection<Bid> Bids { get; set; } = new List<Bid>();
 
+    [MaxLength(50)]
+    public string Category { get; set; } = "General";
+
     // concurrency token to avoid lost updates when multiple bidders race
+
+
     [Timestamp]
     public byte[]? RowVersion { get; set; }
 
