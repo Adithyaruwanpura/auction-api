@@ -24,6 +24,9 @@ public class CreateAuctionRequest
 
     [Required, MaxLength(50)]
     public string Category { get; set; } = "General";
+
+    [Required, MaxLength(50)]
+    public string SubCategory { get; set; } = "Other";
 }
 
 
@@ -35,4 +38,4 @@ public record UpdateAuctionRequest(
 public record AuctionItemDto(
     int Id, string Title, string Description, decimal CurrentPrice,
     DateTime StartTime, DateTime EndTime,
-    string SellerId, string SellerName, bool IsClosed , int BidCount , string Category );
+    string SellerId, string SellerName, bool IsClosed , int BidCount , string Category, string SubCategory );

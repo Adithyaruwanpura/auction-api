@@ -32,6 +32,9 @@ public class AuctionItem
     [MaxLength(50)]
     public string Category { get; set; } = "General";
 
+    [MaxLength(50)]
+    public string SubCategory { get; set; } = "Other";  
+
     // concurrency token to avoid lost updates when multiple bidders race
 
 
