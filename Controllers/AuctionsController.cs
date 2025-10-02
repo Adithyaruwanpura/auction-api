@@ -76,6 +76,9 @@ public class AuctionsController : ControllerBase
 
         a.ImageUrl = imageUrl;
 
+        await _repo.UpdateAsync(a, ct);   // ✅ add this
+        await _repo.SaveChangesAsync(ct); // ✅ add this
+
         var dto = new AuctionItemDto(
             a.Id, a.Title, a.Description, a.CurrentPrice,
             a.StartTime, a.EndTime, a.SellerId, a.Seller.FullName,
