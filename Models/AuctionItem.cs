@@ -33,8 +33,11 @@ public class AuctionItem
     public string Category { get; set; } = "General";
 
     [MaxLength(50)]
-    public string SubCategory { get; set; } = "Other";  
+    public string SubCategory { get; set; } = "Other";
 
+
+    // ✅ NEW: store image file path/URL
+    public string? ImageUrl { get; set; }
     // concurrency token to avoid lost updates when multiple bidders race
 
 

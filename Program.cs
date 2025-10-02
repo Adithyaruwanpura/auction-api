@@ -158,6 +158,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+// 🔹 Serve static files from wwwroot/images
+app.UseStaticFiles();
 app.UseHttpsRedirection();
 app.UseCors("Default");
 app.UseAuthentication();

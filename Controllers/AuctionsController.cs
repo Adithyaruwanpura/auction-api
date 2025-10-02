@@ -21,13 +21,14 @@ public class AuctionsController : ControllerBase
         _service = service;
     }
 
+
     [HttpGet("active")]
     [AllowAnonymous]
     public async Task<ActionResult<List<AuctionItemDto>>> GetActive(CancellationToken ct)
     {
         var list = await _repo.GetActiveAsync(ct);
         var dto = list.Select(a => new AuctionItemDto(
-            a.Id, a.Title, a.Description, a.CurrentPrice, a.StartTime, a.EndTime, a.SellerId, a.Seller.FullName, a.IsClosed, a.Bids.Count, a.Category, a.SubCategory
+            a.Id, a.Title, a.Description, a.CurrentPrice, a.StartTime, a.EndTime, a.SellerId, a.Seller.FullName, a.IsClosed, a.Bids.Count, a.Category, a.SubCategory,a.ImageUrl
         )).ToList();
         return Ok(dto);
     }
@@ -39,21 +40,51 @@ public class AuctionsController : ControllerBase
         var a = await _repo.GetByIdAsync(id, includeBids: true, ct);
         if (a is null) return NotFound();
 
-        return Ok(new AuctionItemDto(a.Id, a.Title, a.Description, a.CurrentPrice, a.StartTime, a.EndTime, a.SellerId, a.Seller.FullName, a.IsClosed, a.Bids.Count , a.Category, a.SubCategory));
+        return Ok(new AuctionItemDto(a.Id, a.Title, a.Description, a.CurrentPrice, a.StartTime, a.EndTime, a.SellerId, a.Seller.FullName, a.IsClosed, a.Bids.Count , a.Category, a.SubCategory , a.ImageUrl ));
     }
 
     // restrict create to Seller and Admin roles (safer by default)
     [HttpPost]
     [Authorize(Roles = "Seller,Admin")]
-    public async Task<ActionResult<AuctionItemDto>> Create([FromBody] CreateAuctionRequest req, CancellationToken ct)
+    [RequestSizeLimit(10_000_000)] // 10MB limit
+    public async Task<ActionResult<AuctionItemDto>> Create(
+     [FromForm] CreateAuctionRequest req, CancellationToken ct)
     {
         var sellerId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
-        var a = await _service.CreateAuctionAsync(sellerId, req.Title, req.Description, req.StartingPrice, req.StartTime, req.EndTime, req.Category, req.SubCategory, ct);
-        var dto = new AuctionItemDto(a.Id, a.Title, a.Description, a.CurrentPrice, a.StartTime, a.EndTime, a.SellerId, a.Seller.FullName, a.IsClosed , 0 , a.Category , a.SubCategory);
+        string? imageUrl = null;
+
+        if (req.Image != null && req.Image.Length > 0)
+        {
+            var fileName = $"{Guid.NewGuid()}_{req.Image.FileName}";
+            var filePath = Path.Combine("wwwroot/images", fileName);
+
+            Directory.CreateDirectory("wwwroot/images");
+            using (var stream = new FileStream(filePath, FileMode.Create))
+            {
+                await req.Image.CopyToAsync(stream, ct);
+            }
+
+            var baseUrl = $"{Request.Scheme}://{Request.Host}";
+            imageUrl = $"{baseUrl}/images/{fileName}";
+        }
+
+
+        var a = await _service.CreateAuctionAsync(
+            sellerId, req.Title, req.Description, req.StartingPrice,
+            req.StartTime, req.EndTime, req.Category, req.SubCategory, ct);
+
+        a.ImageUrl = imageUrl;
+
+        var dto = new AuctionItemDto(
+            a.Id, a.Title, a.Description, a.CurrentPrice,
+            a.StartTime, a.EndTime, a.SellerId, a.Seller.FullName,
+            a.IsClosed, 0, a.Category, a.SubCategory, a.ImageUrl
+        );
 
         return CreatedAtAction(nameof(GetById), new { id = a.Id }, dto);
     }
+
 
     // ✅ Update auction (only seller or admin, if not closed)
     [HttpPut("{id:int}")]
@@ -79,7 +110,7 @@ public class AuctionsController : ControllerBase
 
         return Ok(new AuctionItemDto(
             auction.Id, auction.Title, auction.Description, auction.CurrentPrice,
-            auction.StartTime, auction.EndTime, auction.SellerId, auction.Seller.FullName, auction.IsClosed, auction.Bids.Count ,auction.Category ,auction.SubCategory
+            auction.StartTime, auction.EndTime, auction.SellerId, auction.Seller.FullName, auction.IsClosed, auction.Bids.Count ,auction.Category ,auction.SubCategory, auction.ImageUrl
         ));
     }
     // Delete auction (admin, or seller if no bids)

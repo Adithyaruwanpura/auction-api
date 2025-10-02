@@ -27,6 +27,8 @@ public class CreateAuctionRequest
 
     [Required, MaxLength(50)]
     public string SubCategory { get; set; } = "Other";
+
+    public IFormFile? Image { get; set; }
 }
 
 
@@ -38,4 +40,4 @@ public record UpdateAuctionRequest(
 public record AuctionItemDto(
     int Id, string Title, string Description, decimal CurrentPrice,
     DateTime StartTime, DateTime EndTime,
-    string SellerId, string SellerName, bool IsClosed , int BidCount , string Category, string SubCategory );
+    string SellerId, string SellerName, bool IsClosed , int BidCount , string Category, string SubCategory, string? ImageUrl );
