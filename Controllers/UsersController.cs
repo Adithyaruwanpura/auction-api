@@ -71,7 +71,9 @@ public class UsersController : ControllerBase
                 title = a.Title,
                 winningPrice = a.WinningBidAmount,
                 endTime = a.EndTime,
-                imageUrl = a.ImageUrl
+                imageUrl = a.ImageUrl,
+                isPaid = a.IsPaid
+
             })
             .ToListAsync(ct);
 

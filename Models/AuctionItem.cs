@@ -27,6 +27,9 @@ public class AuctionItem
 
     public bool IsClosed { get; set; } = false;
 
+
+    public bool IsPaid { get; set; } = false;  // ✅ new field to mark payment status
+
     public ICollection<Bid> Bids { get; set; } = new List<Bid>();
 
     [MaxLength(50)]
