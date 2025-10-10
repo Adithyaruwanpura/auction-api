@@ -80,4 +80,56 @@ public class ReportsController : ControllerBase
 
         return Ok(report);
     }
+
+    [HttpGet("seller-summary")]
+    [Authorize(Roles = "Seller,Admin")]
+    public async Task<ActionResult> GetSellerSummary(CancellationToken ct)
+    {
+        var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!;
+
+        // ✅ Total revenue (Completed payments)
+        var totalRevenue = await _db.Transactions
+            .Where(t => t.Status == Models.TransactionStatus.Completed && t.AuctionItem.SellerId == userId)
+            .SumAsync(t => (decimal?)t.Amount, ct) ?? 0;
+
+        // ✅ Pending payments count
+        var pendingPayments = await _db.Transactions
+            .CountAsync(t => t.Status == Models.TransactionStatus.Pending && t.AuctionItem.SellerId == userId, ct);
+
+        // ✅ Active auctions count
+        var activeAuctions = await _db.AuctionItems
+            .CountAsync(a => a.SellerId == userId && !a.IsClosed, ct);
+
+        // ✅ Monthly revenue trend (load then format in memory)
+        var monthlyRevenue = await _db.Transactions
+            .Include(t => t.AuctionItem)
+            .Where(t => t.Status == Models.TransactionStatus.Completed && t.AuctionItem.SellerId == userId)
+            .GroupBy(t => new { t.CreatedAt.Year, t.CreatedAt.Month })
+            .Select(g => new
+            {
+                g.Key.Year,
+                g.Key.Month,
+                Revenue = g.Sum(t => t.Amount)
+            })
+            .OrderBy(x => x.Year).ThenBy(x => x.Month)
+            .ToListAsync(ct);
+
+        // ✅ Do string formatting in memory (not SQL)
+        var monthlyRevenueFormatted = monthlyRevenue
+            .Select(x => new
+            {
+                label = $"{x.Year}-{x.Month:D2}",
+                revenue = x.Revenue
+            })
+            .ToList();
+
+        return Ok(new
+        {
+            totalRevenue,
+            pendingPayments,
+            activeAuctions,
+            monthlyRevenue = monthlyRevenueFormatted
+        });
+    }
+
 }
