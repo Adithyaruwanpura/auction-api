@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace AuctionApi.Models;
 
@@ -24,6 +25,8 @@ public class Transaction
     [Range(0.01, double.MaxValue)]
     public decimal Amount { get; set; }
 
+    // ✅ Return string name instead of numeric (0,1,2)
+    [JsonConverter(typeof(JsonStringEnumConverter))]
     public TransactionStatus Status { get; set; } = TransactionStatus.Pending;
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
