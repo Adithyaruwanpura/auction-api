@@ -2,6 +2,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using QuestPDF.Helpers;
+using QuestPDF.Fluent;
+using QuestPDF.Infrastructure;
+using QuestPDF.Drawing;
 
 namespace AuctionApi.Controllers;
 
@@ -130,6 +134,111 @@ public class ReportsController : ControllerBase
             activeAuctions,
             monthlyRevenue = monthlyRevenueFormatted
         });
+    }
+
+
+    [HttpGet("seller-pdf")]
+    [Authorize(Roles = "Seller,Admin")]
+    public async Task<IActionResult> GetSellerReportPdf(CancellationToken ct)
+    {
+        var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!;
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
+        if (user == null) return NotFound("User not found");
+
+        // ✅ Get data for PDF
+        var transactions = await _db.Transactions
+            .Include(t => t.AuctionItem)
+            .Where(t => t.AuctionItem.SellerId == userId && t.Status == Models.TransactionStatus.Completed)
+            .OrderByDescending(t => t.CreatedAt)
+            .Take(10)
+            .ToListAsync(ct);
+
+        var totalRevenue = transactions.Sum(t => t.Amount);
+
+        // ✅ Generate PDF
+        var pdfStream = new MemoryStream();
+        var dateNow = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
+
+        var doc = Document.Create(container =>
+        {
+            container.Page(page =>
+            {
+                page.Margin(40);
+                page.DefaultTextStyle(x => x.FontSize(12));
+                page.PageColor(Colors.White);
+
+                page.Header().Row(row =>
+                {
+                    row.ConstantItem(80).Height(80).Image(Placeholders.Image(60, 60)); // logo placeholder
+                    row.RelativeItem().Column(col =>
+                    {
+                        col.Item().Text("Seller Revenue Report").Bold().FontSize(20).FontColor(Colors.Blue.Medium);
+                        col.Item().Text($"Generated: {dateNow}").FontSize(10).FontColor(Colors.Grey.Darken1);
+                        col.Item().Text($"Seller: {user.FullName} ({user.Email})").FontSize(10);
+                    });
+                });
+
+                page.Content().Column(col =>
+                {
+                    col.Spacing(15);
+
+                    col.Item().BorderBottom(1).PaddingBottom(5).Text("Summary").Bold().FontSize(16);
+                    col.Item().Text($"Total Completed Transactions: {transactions.Count}");
+                    col.Item().Text($"Total Revenue: ${totalRevenue:F2}");
+
+                    if (transactions.Any())
+                    {
+                        col.Item().PaddingTop(15).BorderBottom(1).PaddingBottom(5).Text("Recent Transactions").Bold().FontSize(16);
+                        col.Item().Table(table =>
+                        {
+                            table.ColumnsDefinition(cols =>
+                            {
+                                cols.ConstantColumn(60);
+                                cols.RelativeColumn(3);
+                                cols.RelativeColumn(2);
+                                cols.RelativeColumn(2);
+                                cols.RelativeColumn(2);
+                            });
+
+                            // Header Row
+                            table.Header(header =>
+                            {
+                                header.Cell().Text("#").Bold();
+                                header.Cell().Text("Auction Title").Bold();
+                                header.Cell().Text("Amount").Bold();
+                                header.Cell().Text("Date").Bold();
+                                header.Cell().Text("Status").Bold();
+                            });
+
+                            // Data Rows
+                            int index = 1;
+                            foreach (var t in transactions)
+                            {
+                                table.Cell().Text(index++.ToString());
+                                table.Cell().Text(t.AuctionItem.Title ?? "N/A");
+                                table.Cell().Text($"${t.Amount:F2}");
+                                table.Cell().Text(t.CreatedAt.ToString("yyyy-MM-dd"));
+                                table.Cell().Text(t.Status.ToString());
+                            }
+                        });
+                    }
+                    else
+                    {
+                        col.Item().PaddingTop(20).Text("No transactions found.").Italic().FontColor(Colors.Grey.Medium);
+                    }
+                });
+
+                page.Footer().AlignCenter().Text(txt =>
+                {
+                    txt.Span("© 2025 Auction System | Generated automatically").FontSize(9).FontColor(Colors.Grey.Medium);
+                });
+            });
+        });
+
+        doc.GeneratePdf(pdfStream);
+        pdfStream.Position = 0;
+
+        return File(pdfStream, "application/pdf", "SellerReport.pdf");
     }
 
 }

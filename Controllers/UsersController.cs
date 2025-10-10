@@ -127,4 +127,24 @@ public class UsersController : ControllerBase
         await _db.SaveChangesAsync(ct);
         return NoContent();
     }
+
+    [HttpPut("me/profile")]
+    public async Task<IActionResult> UpdateMyProfile([FromBody] ApplicationUser updatedUser)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId == null) return Unauthorized();
+
+        var user = await _db.Users.FindAsync(userId);
+        if (user == null) return NotFound();
+
+        user.FullName = updatedUser.FullName ?? user.FullName;
+        user.Address = updatedUser.Address ?? user.Address;
+        user.City = updatedUser.City ?? user.City;
+        user.Country = updatedUser.Country ?? user.Country;
+        user.Bio = updatedUser.Bio ?? user.Bio;
+
+        await _db.SaveChangesAsync();
+        return Ok(new { message = "Profile updated successfully!" });
+    }
+
 }
