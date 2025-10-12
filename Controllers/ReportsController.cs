@@ -241,4 +241,82 @@ public class ReportsController : ControllerBase
         return File(pdfStream, "application/pdf", "SellerReport.pdf");
     }
 
+
+    // Admin overview dashboard data
+    [HttpGet("admin-summary")]
+    [Authorize(Roles = "Admin")]
+    public async Task<ActionResult> GetAdminSummary(CancellationToken ct)
+    {
+        // Total Users
+        var totalUsers = await _db.Users.CountAsync(ct);
+
+        // Count roles
+        var sellerCount = await (from user in _db.Users
+                                 join userRole in _db.UserRoles on user.Id equals userRole.UserId
+                                 join role in _db.Roles on userRole.RoleId equals role.Id
+                                 where role.Name == "Seller"
+                                 select user).CountAsync(ct);
+
+        var bidderCount = await (from user in _db.Users
+                                 join userRole in _db.UserRoles on user.Id equals userRole.UserId
+                                 join role in _db.Roles on userRole.RoleId equals role.Id
+                                 where role.Name == "Bidder"
+                                 select user).CountAsync(ct);
+
+        // Auctions
+        var activeAuctions = await _db.AuctionItems.CountAsync(a => !a.IsClosed, ct);
+        var closedAuctions = await _db.AuctionItems.CountAsync(a => a.IsClosed, ct);
+
+        // Transactions
+        var totalTransactions = await _db.Transactions.CountAsync(ct);
+        var completedTransactions = await _db.Transactions
+            .CountAsync(t => t.Status == Models.TransactionStatus.Completed, ct);
+        var totalRevenue = await _db.Transactions
+            .Where(t => t.Status == Models.TransactionStatus.Completed)
+            .SumAsync(t => (decimal?)t.Amount, ct) ?? 0;
+
+        // Top 5 sellers by total revenue
+        var topSellers = await _db.Transactions
+            .Include(t => t.AuctionItem)
+            .ThenInclude(a => a.Seller)
+            .Where(t => t.Status == Models.TransactionStatus.Completed)
+            .GroupBy(t => new { t.AuctionItem.SellerId, t.AuctionItem.Seller.FullName })
+            .Select(g => new
+            {
+                SellerName = g.Key.FullName,
+                TotalRevenue = g.Sum(t => t.Amount)
+            })
+            .OrderByDescending(x => x.TotalRevenue)
+            .Take(5)
+            .ToListAsync(ct);
+
+        // Revenue by category
+        var revenueByCategory = await _db.Transactions
+            .Include(t => t.AuctionItem)
+            .Where(t => t.Status == Models.TransactionStatus.Completed && t.AuctionItem.Category != null)
+            .GroupBy(t => t.AuctionItem.Category!)
+            .Select(g => new
+            {
+                Category = g.Key,
+                Revenue = g.Sum(t => t.Amount)
+            })
+            .OrderByDescending(x => x.Revenue)
+            .ToListAsync(ct);
+
+        return Ok(new
+        {
+            totalUsers,
+            sellerCount,
+            bidderCount,
+            activeAuctions,
+            closedAuctions,
+            totalTransactions,
+            completedTransactions,
+            totalRevenue,
+            topSellers,
+            revenueByCategory
+        });
+    }
+
+
 }
