@@ -96,13 +96,18 @@ public class TransactionsController : ControllerBase
                 reused = true
             });
         }
-
+        // 🧮 Calculate platform fee and seller payout
+        var commissionRate = 0.10m; // 10% platform fee
+        var platformFee = request.Amount * commissionRate;
+        var sellerPayout = request.Amount - platformFee;
         // ✅ Otherwise create a new transaction
         var transaction = new Transaction
         {
             AuctionItemId = auction.Id,
             BuyerId = userId,
             Amount = request.Amount,
+            PlatformFee = platformFee,
+            SellerPayout = sellerPayout,
             Status = TransactionStatus.Pending,
             CreatedAt = DateTime.UtcNow
         };
@@ -135,6 +140,7 @@ public class TransactionsController : ControllerBase
     }
 
 
+    // ✅ Stripe Webhook (for real payments)
     [HttpPost("webhook")]
     [AllowAnonymous]
     public async Task<IActionResult> StripeWebhook()
@@ -152,14 +158,23 @@ public class TransactionsController : ControllerBase
 
             switch (stripeEvent.Type)
             {
+                // ✅ When payment succeeds
                 case "payment_intent.succeeded":
                     var succeededIntent = stripeEvent.Data.Object as PaymentIntent;
                     if (succeededIntent?.Metadata.ContainsKey("TransactionId") == true)
                     {
                         int txId = int.Parse(succeededIntent.Metadata["TransactionId"]);
-                        var tx = await _db.Transactions.Include(t => t.AuctionItem).FirstOrDefaultAsync(t => t.Id == txId);
+                        var tx = await _db.Transactions
+                            .Include(t => t.AuctionItem)
+                            .FirstOrDefaultAsync(t => t.Id == txId);
+
                         if (tx != null && tx.Status == TransactionStatus.Pending)
                         {
+                            // 🧮 Calculate platform fee + seller payout
+                            var commissionRate = 0.10m; // 10% fee
+                            tx.PlatformFee = tx.Amount * commissionRate;
+                            tx.SellerPayout = tx.Amount - tx.PlatformFee;
+
                             tx.Status = TransactionStatus.Completed;
                             tx.AuctionItem.IsPaid = true;
                             await _db.SaveChangesAsync();
@@ -167,6 +182,7 @@ public class TransactionsController : ControllerBase
                     }
                     break;
 
+                // ❌ When payment fails
                 case "payment_intent.payment_failed":
                     var failedIntent = stripeEvent.Data.Object as PaymentIntent;
                     if (failedIntent?.Metadata.ContainsKey("TransactionId") == true)
@@ -190,6 +206,7 @@ public class TransactionsController : ControllerBase
             return BadRequest(new { error = e.Message });
         }
     }
+
 
     [HttpGet("seller")]
     [Authorize(Roles = "Seller,Admin")]
@@ -221,12 +238,20 @@ public class TransactionsController : ControllerBase
         if (auction is null)
             return NotFound("Auction not found.");
 
+        // 🧮 Calculate platform fee and seller payout
+        var commissionRate = 0.10m; // 10% platform fee
+        var platformFee = request.Amount * commissionRate;
+        var sellerPayout = request.Amount - platformFee;
+
         var transaction = new Transaction
         {
             AuctionItemId = auction.Id,
             BuyerId = userId,
             Amount = request.Amount,
-            Status = TransactionStatus.Pending
+            PlatformFee = platformFee,
+            SellerPayout = sellerPayout,
+            Status = TransactionStatus.Pending,
+            CreatedAt = DateTime.UtcNow
         };
         _db.Transactions.Add(transaction);
         await _db.SaveChangesAsync();
@@ -280,12 +305,18 @@ public class TransactionsController : ControllerBase
 
         if (tx == null) return NotFound("Transaction not found.");
 
+        // 🧮 Calculate fees if not already set
+        var commissionRate = 0.10m;
+        tx.PlatformFee = tx.Amount * commissionRate;
+        tx.SellerPayout = tx.Amount - tx.PlatformFee;
+
         tx.Status = TransactionStatus.Completed;
         tx.AuctionItem.IsPaid = true;
 
         await _db.SaveChangesAsync();
         return Ok(new { message = "Auction marked as paid." });
     }
+
 
 
 }

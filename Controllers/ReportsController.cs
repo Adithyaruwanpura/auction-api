@@ -93,8 +93,9 @@ public class ReportsController : ControllerBase
 
         // ✅ Total revenue (Completed payments)
         var totalRevenue = await _db.Transactions
-            .Where(t => t.Status == Models.TransactionStatus.Completed && t.AuctionItem.SellerId == userId)
-            .SumAsync(t => (decimal?)t.Amount, ct) ?? 0;
+    .Where(t => t.Status == Models.TransactionStatus.Completed && t.AuctionItem.SellerId == userId)
+    .SumAsync(t => (decimal?)t.SellerPayout, ct) ?? 0;
+
 
         // ✅ Pending payments count
         var pendingPayments = await _db.Transactions
@@ -275,6 +276,11 @@ public class ReportsController : ControllerBase
             .Where(t => t.Status == Models.TransactionStatus.Completed)
             .SumAsync(t => (decimal?)t.Amount, ct) ?? 0;
 
+        // 🆕 Platform revenue (admin income)
+        var totalPlatformRevenue = await _db.Transactions
+            .Where(t => t.Status == Models.TransactionStatus.Completed)
+            .SumAsync(t => (decimal?)t.PlatformFee, ct) ?? 0;
+
         // Top 5 sellers by total revenue
         var topSellers = await _db.Transactions
             .Include(t => t.AuctionItem)
@@ -313,6 +319,7 @@ public class ReportsController : ControllerBase
             totalTransactions,
             completedTransactions,
             totalRevenue,
+            platformRevenue = totalPlatformRevenue, // 🧾 Admin income
             topSellers,
             revenueByCategory
         });

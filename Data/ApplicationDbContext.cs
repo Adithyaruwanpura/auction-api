@@ -51,6 +51,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         builder.Entity<Transaction>(e =>
         {
             e.Property(t => t.Amount).HasColumnType("decimal(18,2)");
+            e.Property(t => t.PlatformFee).HasColumnType("decimal(18,2)");   
+            e.Property(t => t.SellerPayout).HasColumnType("decimal(18,2)");
             e.HasOne(t => t.AuctionItem)
                 .WithMany()
                 .HasForeignKey(t => t.AuctionItemId)
