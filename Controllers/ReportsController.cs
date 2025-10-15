@@ -1,11 +1,12 @@
 ﻿using AuctionApi.Data;
+using AuctionApi.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using QuestPDF.Helpers;
-using QuestPDF.Fluent;
-using QuestPDF.Infrastructure;
 using QuestPDF.Drawing;
+using QuestPDF.Fluent;
+using QuestPDF.Helpers;
+using QuestPDF.Infrastructure;
 
 namespace AuctionApi.Controllers;
 
@@ -136,6 +137,58 @@ public class ReportsController : ControllerBase
             monthlyRevenue = monthlyRevenueFormatted
         });
     }
+
+    [HttpGet("seller-analytics")]
+    [Authorize(Roles = "Seller,Admin")]
+    public async Task<ActionResult> GetSellerAnalytics(CancellationToken ct)
+    {
+        var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!;
+
+        // ✅ Completed shipments (Delivered)
+        var completedShipments = await _db.Shippings
+            .CountAsync(s => s.Transaction.AuctionItem.SellerId == userId && s.Status == ShippingStatus.Delivered, ct);
+
+        // ✅ Pending shipments (Not delivered)
+        var pendingShipments = await _db.Shippings
+            .CountAsync(s => s.Transaction.AuctionItem.SellerId == userId && s.Status != ShippingStatus.Delivered, ct);
+
+        // ✅ Total payout (Seller revenue)
+        var totalPayout = await _db.Transactions
+            .Where(t => t.Status == Models.TransactionStatus.Completed && t.AuctionItem.SellerId == userId)
+            .SumAsync(t => (decimal?)t.SellerPayout, ct) ?? 0;
+
+        // ✅ Monthly shipment trend
+        var monthlyShipmentsRaw = await _db.Shippings
+            .Where(s => s.Transaction.AuctionItem.SellerId == userId)
+            .GroupBy(s => new { s.CreatedAt.Year, s.CreatedAt.Month })
+            .Select(g => new
+            {
+                g.Key.Year,
+                g.Key.Month,
+                Count = g.Count()
+            })
+            .OrderBy(x => x.Year)
+            .ThenBy(x => x.Month)
+            .ToListAsync(ct);
+
+        // ✅ Do the string formatting in memory (so EF doesn’t try to translate it)
+        var monthlyShipments = monthlyShipmentsRaw
+            .Select(x => new
+            {
+                Label = $"{x.Year}-{x.Month:D2}",
+                Count = x.Count
+            })
+            .ToList();
+
+        return Ok(new
+        {
+            completedShipments,
+            pendingShipments,
+            totalPayout,
+            monthlyShipments
+        });
+    }
+
 
 
     [HttpGet("seller-pdf")]
