@@ -12,6 +12,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<AuctionItem> AuctionItems { get; set; } = default!;
     public DbSet<Bid> Bids { get; set; } = default!;
     public DbSet<Transaction> Transactions { get; set; } = default!;
+    public DbSet<Shipping> Shippings { get; set; } = default!;
+
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -62,5 +64,14 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
                 .HasForeignKey(t => t.BuyerId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
+
+        builder.Entity<Shipping>(e =>
+        {
+            e.HasOne(s => s.Transaction)
+             .WithOne()
+             .HasForeignKey<Shipping>(s => s.TransactionId)
+             .OnDelete(DeleteBehavior.Cascade);
+        });
+
     }
 }

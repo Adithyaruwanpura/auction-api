@@ -101,14 +101,20 @@ public class UsersController : ControllerBase
             .Select(u => new {
                 id = u.Id,
                 fullName = u.FullName,
-                email = u.Email
+                email = u.Email,
+                address = u.Address,
+                city = u.City,
+                country = u.Country,
+                postalCode = u.PostalCode,
+                phone = u.Phone,
+                bio = u.Bio
             })
             .SingleOrDefaultAsync();
 
         if (user == null) return NotFound();
-        // get roles (via UserManager would be better; if UserManager not injected adapt)
-        return Ok(new { user.id, user.fullName, user.email, roles = new string[] { } });
+        return Ok(user);
     }
+
 
     // DELETE: api/users/me/bids/{bidId}
     [HttpDelete("me/bids/{bidId:int}")]
@@ -141,10 +147,13 @@ public class UsersController : ControllerBase
         user.Address = updatedUser.Address ?? user.Address;
         user.City = updatedUser.City ?? user.City;
         user.Country = updatedUser.Country ?? user.Country;
+        user.PostalCode = updatedUser.PostalCode ?? user.PostalCode;
+        user.Phone = updatedUser.Phone ?? user.Phone;
         user.Bio = updatedUser.Bio ?? user.Bio;
 
         await _db.SaveChangesAsync();
         return Ok(new { message = "Profile updated successfully!" });
     }
+
 
 }

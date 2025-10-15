@@ -6,6 +6,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Stripe;
 using System.Security.Claims;
+using ShippingModel = AuctionApi.Models.Shipping;
+
 
 namespace AuctionApi.Controllers;
 
@@ -166,17 +168,41 @@ public class TransactionsController : ControllerBase
                         int txId = int.Parse(succeededIntent.Metadata["TransactionId"]);
                         var tx = await _db.Transactions
                             .Include(t => t.AuctionItem)
+                            .Include(t => t.Buyer)
                             .FirstOrDefaultAsync(t => t.Id == txId);
 
                         if (tx != null && tx.Status == TransactionStatus.Pending)
                         {
                             // 🧮 Calculate platform fee + seller payout
-                            var commissionRate = 0.10m; // 10% fee
+                            var commissionRate = 0.10m;
                             tx.PlatformFee = tx.Amount * commissionRate;
                             tx.SellerPayout = tx.Amount - tx.PlatformFee;
 
                             tx.Status = TransactionStatus.Completed;
                             tx.AuctionItem.IsPaid = true;
+
+                            // 🆕 Auto-create shipping if it doesn't exist
+                            var existingShipping = await _db.Shippings
+                                .FirstOrDefaultAsync(s => s.TransactionId == tx.Id);
+
+                            if (existingShipping == null)
+                            {
+                                var shipping = new ShippingModel
+
+                                {
+                                    TransactionId = tx.Id,
+                                    ReceiverName = tx.Buyer.FullName,
+                                    Address = "", // bidder will fill later
+                                    City = "",
+                                    PostalCode = "",
+                                    Phone = "",
+                                    Status = ShippingStatus.Pending,
+                                    CreatedAt = DateTime.UtcNow
+                                };
+
+                                _db.Shippings.Add(shipping);
+                            }
+
                             await _db.SaveChangesAsync();
                         }
                     }
@@ -206,6 +232,7 @@ public class TransactionsController : ControllerBase
             return BadRequest(new { error = e.Message });
         }
     }
+
 
 
     [HttpGet("seller")]
@@ -301,6 +328,7 @@ public class TransactionsController : ControllerBase
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
         var tx = await _db.Transactions
             .Include(t => t.AuctionItem)
+            .Include(t => t.Buyer)
             .FirstOrDefaultAsync(t => t.AuctionItemId == req.AuctionItemId && t.BuyerId == userId);
 
         if (tx == null) return NotFound("Transaction not found.");
@@ -313,9 +341,33 @@ public class TransactionsController : ControllerBase
         tx.Status = TransactionStatus.Completed;
         tx.AuctionItem.IsPaid = true;
 
+        // 🆕 Auto-create shipping if it doesn't exist
+        var existingShipping = await _db.Shippings
+            .FirstOrDefaultAsync(s => s.TransactionId == tx.Id);
+
+        if (existingShipping == null)
+        {
+            var shipping = new ShippingModel
+
+            {
+                TransactionId = tx.Id,
+                ReceiverName = tx.Buyer.FullName,
+                Address = "",
+                City = "",
+                PostalCode = "",
+                Phone = "",
+                Status = ShippingStatus.Pending,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            _db.Shippings.Add(shipping);
+        }
+
         await _db.SaveChangesAsync();
-        return Ok(new { message = "Auction marked as paid." });
+
+        return Ok(new { message = "Auction marked as paid and shipping created." });
     }
+
 
 
 
