@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Stripe;
 using System.Security.Claims;
 using ShippingModel = AuctionApi.Models.Shipping;
+using AuctionApi.Services;
 
 
 namespace AuctionApi.Controllers;
@@ -18,12 +19,14 @@ public class TransactionsController : ControllerBase
     private readonly ApplicationDbContext _db;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IConfiguration _config;
+    private readonly IEmailService _emailService;
 
-    public TransactionsController(ApplicationDbContext db, UserManager<ApplicationUser> userManager, IConfiguration config)
+    public TransactionsController(ApplicationDbContext db, UserManager<ApplicationUser> userManager, IConfiguration config, IEmailService emailService)
     {
         _db = db;
         _userManager = userManager;
         _config = config;
+        _emailService = emailService;
     }
 
     [HttpGet("my")]
@@ -180,6 +183,22 @@ public class TransactionsController : ControllerBase
 
                             tx.Status = TransactionStatus.Completed;
                             tx.AuctionItem.IsPaid = true;
+
+                            // ✅ Email notifications
+                            var seller = await _userManager.FindByIdAsync(tx.AuctionItem.SellerId);
+                            if (seller != null && !string.IsNullOrEmpty(seller.Email))
+                            {
+                                var body = EmailTemplates.PaymentReceivedForSeller(seller.FullName, tx.AuctionItem.Title, tx.Amount);
+                                await _emailService.SendEmailAsync(seller.Email, "💳 Payment Received", body);
+                            }
+
+                            var buyer = tx.Buyer;
+                            if (buyer != null && !string.IsNullOrEmpty(buyer.Email))
+                            {
+                                var body = EmailTemplates.AuctionWon(buyer.FullName, tx.AuctionItem.Title, tx.Amount);
+                                await _emailService.SendEmailAsync(buyer.Email, "🏁 You Won the Auction!", body);
+                            }
+
 
                             // 🆕 Auto-create shipping if it doesn't exist
                             var existingShipping = await _db.Shippings
@@ -340,6 +359,22 @@ public class TransactionsController : ControllerBase
 
         tx.Status = TransactionStatus.Completed;
         tx.AuctionItem.IsPaid = true;
+
+        // ✅ Email notifications after manual mark-paid
+        var seller = await _userManager.FindByIdAsync(tx.AuctionItem.SellerId);
+        if (seller != null && !string.IsNullOrEmpty(seller.Email))
+        {
+            var body = EmailTemplates.PaymentReceivedForSeller(seller.FullName, tx.AuctionItem.Title, tx.Amount);
+            await _emailService.SendEmailAsync(seller.Email, "💳 Payment Received", body);
+        }
+
+        var buyer = tx.Buyer;
+        if (buyer != null && !string.IsNullOrEmpty(buyer.Email))
+        {
+            var body = EmailTemplates.AuctionWon(buyer.FullName, tx.AuctionItem.Title, tx.Amount);
+            await _emailService.SendEmailAsync(buyer.Email, "🏁 You Won the Auction!", body);
+        }
+
 
         // 🆕 Auto-create shipping if it doesn't exist
         var existingShipping = await _db.Shippings

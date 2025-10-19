@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using System.Security.Claims;
+using AuctionApi.Services;
 
 namespace AuctionApi.Controllers;
 
@@ -19,17 +20,21 @@ public class BidsController : ControllerBase
     private readonly IAuctionRepository _repo;
     private readonly IHubContext<BidHub> _hub;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly IEmailService _emailService;
 
     public BidsController(
         IAuctionService service,
         IAuctionRepository repo,
         IHubContext<BidHub> hub,
-        UserManager<ApplicationUser> userManager)
+        UserManager<ApplicationUser> userManager,
+        IEmailService emailService)
+        
     {
         _service = service;
         _repo = repo;
         _hub = hub;
         _userManager = userManager;
+        _emailService = emailService;
     }
 
     [HttpPost]
@@ -39,6 +44,19 @@ public class BidsController : ControllerBase
         var bidderId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
         var (ok, error) = await _service.PlaceBidAsync(auctionId, bidderId, req.Amount, ct);
         if (!ok) return BadRequest(new { error });
+
+        // ✅ Fetch auction + seller info for email
+        var auction = await _repo.GetByIdAsync(auctionId, includeBids: true, ct);
+        if (auction != null)
+        {
+            var seller = await _userManager.FindByIdAsync(auction.SellerId);
+            if (seller != null && !string.IsNullOrEmpty(seller.Email))
+            {
+                var body = EmailTemplates.NewBidToSeller(seller.FullName, auction.Title, req.Amount);
+                await _emailService.SendEmailAsync(seller.Email, "🕑 New Bid Placed", body);
+            }
+        }
+
 
         var a = await _repo.GetByIdAsync(auctionId, includeBids: true, ct);
         var bidder = a?.Bids.LastOrDefault(b => b.BidderId == bidderId)?.Bidder;

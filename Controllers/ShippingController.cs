@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
+using AuctionApi.Services;
 
 namespace AuctionApi.Controllers
 {
@@ -13,10 +14,12 @@ namespace AuctionApi.Controllers
     public class ShippingController : ControllerBase
     {
         private readonly ApplicationDbContext _db;
+        private readonly IEmailService _emailService;
 
-        public ShippingController(ApplicationDbContext db)
+        public ShippingController(ApplicationDbContext db, IEmailService emailService)
         {
             _db = db;
+            _emailService = emailService;
         }
 
         // 🔹 Automatically called after payment success (from webhook or manually)
@@ -99,6 +102,19 @@ namespace AuctionApi.Controllers
             shipping.UpdatedAt = DateTime.UtcNow;
 
             await _db.SaveChangesAsync();
+            // ✅ Notify buyer about shipment update
+            var buyer = await _db.Users.FindAsync(shipping.Transaction.BuyerId);
+            if (buyer != null && !string.IsNullOrEmpty(buyer.Email))
+            {
+                var body = EmailTemplates.ShipmentUpdateForBuyer(
+                    buyer.FullName,
+                    shipping.Transaction.AuctionItem.Title,
+                    shipping.Status.ToString(),
+                    shipping.TrackingNumber ?? "N/A"
+                );
+                await _emailService.SendEmailAsync(buyer.Email, "🚚 Shipment Update", body);
+            }
+
             return Ok(new { message = "Shipping updated successfully" });
         }
 
