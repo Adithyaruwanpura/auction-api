@@ -35,7 +35,7 @@ namespace AuctionApi.Services
 
                 var mail = new MailMessage()
                 {
-                    From = new MailAddress(fromEmail, fromName),
+                    From = new MailAddress(fromEmail ?? "no-reply@auction.local", fromName ?? "Auction System"),
                     Subject = subject,
                     Body = body,
                     IsBodyHtml = true
