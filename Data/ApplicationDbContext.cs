@@ -16,6 +16,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<Notification> Notifications { get; set; }
 
+    public DbSet<Message> Messages { get; set; }
+
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -74,6 +76,20 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
              .HasForeignKey<Shipping>(s => s.TransactionId)
              .OnDelete(DeleteBehavior.Cascade);
         });
+
+
+        // ✅ Prevent multiple cascade delete paths
+        builder.Entity<Message>()
+            .HasOne(m => m.Sender)
+            .WithMany()
+            .HasForeignKey(m => m.SenderId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<Message>()
+            .HasOne(m => m.Receiver)
+            .WithMany()
+            .HasForeignKey(m => m.ReceiverId)
+            .OnDelete(DeleteBehavior.Restrict);
 
     }
 }

@@ -175,5 +175,7 @@ app.UseAuthorization();
 
 app.MapControllers();
 app.MapHub<BidHub>("/hubs/bids");
+app.MapHub<MessageHub>("/hubs/messages");
+
 
 app.Run();
