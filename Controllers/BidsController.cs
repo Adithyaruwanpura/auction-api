@@ -21,13 +21,15 @@ public class BidsController : ControllerBase
     private readonly IHubContext<BidHub> _hub;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IEmailService _emailService;
+    private readonly INotificationService _notify;
+
 
     public BidsController(
         IAuctionService service,
         IAuctionRepository repo,
         IHubContext<BidHub> hub,
         UserManager<ApplicationUser> userManager,
-        IEmailService emailService)
+        IEmailService emailService, INotificationService notify)
         
     {
         _service = service;
@@ -35,6 +37,7 @@ public class BidsController : ControllerBase
         _hub = hub;
         _userManager = userManager;
         _emailService = emailService;
+        _notify = notify;
     }
 
     [HttpPost]
@@ -55,6 +58,10 @@ public class BidsController : ControllerBase
                 var body = EmailTemplates.NewBidToSeller(seller.FullName, auction.Title, req.Amount);
                 await _emailService.SendEmailAsync(seller.Email, "🕑 New Bid Placed", body);
             }
+
+            await _notify.CreateAsync(auction.SellerId, "🕑 New Bid Placed",
+            $"A new bid of ${req.Amount:F2} was placed on your item '{auction.Title}'.");
+
         }
 
 

@@ -20,13 +20,17 @@ public class TransactionsController : ControllerBase
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IConfiguration _config;
     private readonly IEmailService _emailService;
+    private readonly INotificationService _notify;
 
-    public TransactionsController(ApplicationDbContext db, UserManager<ApplicationUser> userManager, IConfiguration config, IEmailService emailService)
+
+    public TransactionsController(ApplicationDbContext db, UserManager<ApplicationUser> userManager, IConfiguration config, IEmailService emailService, INotificationService notify)
     {
         _db = db;
         _userManager = userManager;
         _config = config;
         _emailService = emailService;
+        _notify = notify;
+
     }
 
     [HttpGet("my")]
@@ -198,6 +202,16 @@ public class TransactionsController : ControllerBase
                                 var body = EmailTemplates.AuctionWon(buyer.FullName, tx.AuctionItem.Title, tx.Amount);
                                 await _emailService.SendEmailAsync(buyer.Email, "🏁 You Won the Auction!", body);
                             }
+
+                            // 🆕 Dashboard Notifications
+                            await _notify.CreateAsync(tx.AuctionItem.SellerId,
+                                "💳 Payment Received",
+                                $"Payment of ${tx.Amount:F2} received for '{tx.AuctionItem.Title}'.");
+
+                            await _notify.CreateAsync(tx.BuyerId!,
+                                "✅ Payment Successful",
+                                $"You successfully paid ${tx.Amount:F2} for '{tx.AuctionItem.Title}'.");
+
 
 
                             // 🆕 Auto-create shipping if it doesn't exist
@@ -374,6 +388,16 @@ public class TransactionsController : ControllerBase
             var body = EmailTemplates.AuctionWon(buyer.FullName, tx.AuctionItem.Title, tx.Amount);
             await _emailService.SendEmailAsync(buyer.Email, "🏁 You Won the Auction!", body);
         }
+
+        // 🆕 Dashboard Notifications
+        await _notify.CreateAsync(tx.AuctionItem.SellerId,
+            "💳 Payment Received",
+            $"Payment of ${tx.Amount:F2} received for '{tx.AuctionItem.Title}'.");
+
+        await _notify.CreateAsync(tx.BuyerId!,
+            "✅ Payment Successful",
+            $"You successfully paid ${tx.Amount:F2} for '{tx.AuctionItem.Title}'.");
+
 
 
         // 🆕 Auto-create shipping if it doesn't exist

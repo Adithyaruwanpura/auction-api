@@ -15,11 +15,14 @@ namespace AuctionApi.Controllers
     {
         private readonly ApplicationDbContext _db;
         private readonly IEmailService _emailService;
+        private readonly INotificationService _notify;
 
-        public ShippingController(ApplicationDbContext db, IEmailService emailService)
+
+        public ShippingController(ApplicationDbContext db, IEmailService emailService, INotificationService notify)
         {
             _db = db;
             _emailService = emailService;
+            _notify = notify;
         }
 
         // 🔹 Automatically called after payment success (from webhook or manually)
@@ -114,6 +117,9 @@ namespace AuctionApi.Controllers
                 );
                 await _emailService.SendEmailAsync(buyer.Email, "🚚 Shipment Update", body);
             }
+            await _notify.CreateAsync(shipping.Transaction.BuyerId, "🚚 Shipment Update",
+            $"Your item '{shipping.Transaction.AuctionItem.Title}' is now '{shipping.Status}'.");
+
 
             return Ok(new { message = "Shipping updated successfully" });
         }
