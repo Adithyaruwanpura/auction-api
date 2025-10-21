@@ -18,6 +18,9 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<Message> Messages { get; set; }
 
+    public DbSet<Review> Reviews { get; set; }
+
+
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -91,5 +94,20 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             .HasForeignKey(m => m.ReceiverId)
             .OnDelete(DeleteBehavior.Restrict);
 
+     builder.Entity<Review>()
+    .HasOne(r => r.Reviewer)
+    .WithMany()
+    .HasForeignKey(r => r.ReviewerId)
+    .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<Review>()
+            .HasOne(r => r.Seller)
+            .WithMany()
+            .HasForeignKey(r => r.SellerId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+
     }
+
+
 }
